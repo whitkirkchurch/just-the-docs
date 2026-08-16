@@ -5,9 +5,9 @@
   Results in: HTML for the breadcrumbs component.
   Overwrites:
     nav_list_link, site_nav, nav_list_simple, nav_list_link_class, nav_category,
-    nav_anchor_splits, nav_breadcrumbs, nav_split, nav_split_next, nav_split_test,
-    nav_breadcrumb_link, nav_list_end_less, nav_list_end_count, nav_end_index, nav_breadcrumb,
-    crumb_href, crumb_name.
+    nav_anchor_splits, nav_breadcrumbs, nav_breadcrumb_urls, nav_split, nav_split_next,
+    nav_split_test, nav_breadcrumb_anchor, nav_breadcrumb_url, nav_breadcrumb_title,
+    nav_list_end_less, nav_list_end_count, nav_end_index.
 {%- endcomment -%}
 
 {%- if page.url != "/" and page.parent and page.title -%}
@@ -45,15 +45,16 @@
   was split is a potential ancestor link when the following split starts with
   a nav-list. 
   
-  The array nav_breadcrumbs is the stack of current potential ancestors of the
-  current page. A split that contains one or more "</ul>"s requires that number
-  of potential ancestors to be popped from the stack.
+  The arrays nav_breadcrumbs and nav_breadcrumb_urls are parallel stacks of
+  current potential ancestor titles and URLs. A split that contains one or more
+  "</ul>"s requires that number of potential ancestors to be popped from both stacks.
   
   The number of occurrences of a string in nav_split_next is computed by removing
   them all, then dividing the resulting size difference by the length of the string.
 {%- endcomment %}
 
 {%- assign nav_breadcrumbs = "" | split: "" -%}
+{%- assign nav_breadcrumb_urls = "" | split: "" -%}
 
 {%- for nav_split in nav_anchor_splits -%}
 {%- unless forloop.last -%}
@@ -63,10 +64,15 @@
 {%- assign nav_split_test =
       nav_split_next | remove_first: nav_list_simple | prepend: nav_list_simple -%}
 {%- if nav_split_test == nav_split_next -%}
-  {%- assign nav_breadcrumb_link =
+  {%- assign nav_breadcrumb_anchor =
         nav_split | split: "<a " | last | prepend: "<a " |
-        replace: nav_list_link_class, ">" | append: "</a>" -%}
-  {%- assign nav_breadcrumbs = nav_breadcrumbs | push: nav_breadcrumb_link -%}
+        replace: nav_list_link_class, ">" -%}
+  {%- assign nav_breadcrumb_url =
+        nav_breadcrumb_anchor | split: 'href="' | last | split: '"' | first -%}
+  {%- assign nav_breadcrumb_title =
+        nav_breadcrumb_anchor | split: ">" | last | strip -%}
+  {%- assign nav_breadcrumbs = nav_breadcrumbs | push: nav_breadcrumb_title -%}
+  {%- assign nav_breadcrumb_urls = nav_breadcrumb_urls | push: nav_breadcrumb_url -%}
 {%- endif -%}
 
 {%- if nav_split_next contains "</ul>" -%}
@@ -75,6 +81,7 @@
         nav_split_next.size | minus: nav_list_end_less.size | divided_by: 5 -%}
   {% for nav_end_index in (1..nav_list_end_count) %}
     {%- assign nav_breadcrumbs = nav_breadcrumbs | pop -%}
+    {%- assign nav_breadcrumb_urls = nav_breadcrumb_urls | pop -%}
   {%- endfor -%}
 {%- endif -%}
 
@@ -83,8 +90,10 @@
 
 <nav aria-label="Breadcrumb" class="breadcrumb-nav">
   <ol class="breadcrumb-nav-list">
-    {%- for nav_breadcrumb in nav_breadcrumbs %}
-    <li class="breadcrumb-nav-list-item">{{ nav_breadcrumb }}</li>
+    {%- for nav_breadcrumb_title in nav_breadcrumbs %}
+    <li class="breadcrumb-nav-list-item">
+      <a href="{{ nav_breadcrumb_urls[forloop.index0] }}">{{ nav_breadcrumb_title }}</a>
+    </li>
     {%- endfor %}
     <li class="breadcrumb-nav-list-item"><span>{{ page.title }}</span></li>
   </ol>
@@ -95,14 +104,12 @@
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   "itemListElement": [
-    {%- for nav_breadcrumb in nav_breadcrumbs %}
-    {%- assign crumb_href = nav_breadcrumb | split: 'href="' | last | split: '"' | first -%}
-    {%- assign crumb_name = nav_breadcrumb | split: ">" | slice: 1 | first | remove: "</a" | strip -%}
+    {%- for nav_breadcrumb_title in nav_breadcrumbs %}
     {
       "@type": "ListItem",
       "position": {{ forloop.index }},
-      "name": {{ crumb_name | jsonify }},
-      "item": {{ crumb_href | absolute_url | jsonify }}
+      "name": {{ nav_breadcrumb_title | jsonify }},
+      "item": {{ nav_breadcrumb_urls[forloop.index0] | absolute_url | jsonify }}
     },
     {%- endfor %}
     {

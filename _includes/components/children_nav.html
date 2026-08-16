@@ -53,11 +53,7 @@
     otherwise it needs to be included here.
   {%- endcomment -%}
 
-  {%- assign nav_ancestors = "" | split: "" -%}
-  {%- for nav_link in nav_breadcrumbs -%}
-    {%- assign nav_title = nav_link | split: ">" | slice: 1 | first | append: ">" | remove: "</a>" -%}
-    {%- assign nav_ancestors = nav_ancestors | push: nav_title -%}
-  {%- endfor -%}
+  {%- assign nav_ancestors = nav_breadcrumbs -%}
 
   {%- assign nav_parenthood = site[page.collection] | default: site.html_pages
     | where_exp: "item", "item.title != nil" | group_by: "parent" -%}
