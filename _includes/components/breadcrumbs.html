@@ -22,6 +22,7 @@
   </ol>
 </nav>
 
+{%- if nav_breadcrumb_pages.size > 0 -%}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -43,6 +44,7 @@
   ]
 }
 </script>
+{%- endif -%}
 
 {% if site.nav_error_report %}
 {{ nav_error_report }}
