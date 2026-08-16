@@ -1,0 +1,59 @@
+{%- comment -%}
+  Include as: {%- include components/nav/breadcrumb_pages.html -%}
+  Depends on: page, site.
+  Assigns to: nav_breadcrumb_pages, nav_breadcrumbs.
+  Overwrites:
+    breadcrumb_pool, breadcrumb_walk, breadcrumb_level, breadcrumb_candidates,
+    breadcrumb_parent, breadcrumb_candidate, breadcrumb_candidate_ok.
+{%- endcomment -%}
+
+{%- comment -%}
+  Walk page.parent (with grand_parent / ancestor disambiguation) to build
+  nav_breadcrumb_pages: ancestor page objects from root to immediate parent.
+  nav_breadcrumbs is the corresponding title array for children_nav.
+{%- endcomment -%}
+
+{%- assign breadcrumb_pool = site[page.collection] | default: site.html_pages
+      | where_exp: "item", "item.title != nil" -%}
+{%- assign nav_breadcrumb_pages = "" | split: "" -%}
+{%- assign breadcrumb_walk = page -%}
+
+{%- for breadcrumb_level in (1..32) -%}
+  {%- if breadcrumb_walk.parent -%}
+    {%- assign breadcrumb_candidates =
+          breadcrumb_pool | where: "title", breadcrumb_walk.parent -%}
+    {%- assign breadcrumb_parent = nil -%}
+
+    {%- for breadcrumb_candidate in breadcrumb_candidates -%}
+      {%- assign breadcrumb_candidate_ok = true -%}
+
+      {%- if breadcrumb_walk.grand_parent
+            and breadcrumb_candidate.parent != breadcrumb_walk.grand_parent -%}
+        {%- assign breadcrumb_candidate_ok = false -%}
+      {%- endif -%}
+
+      {%- if breadcrumb_walk.ancestor -%}
+        {%- unless breadcrumb_candidate.parent == breadcrumb_walk.ancestor
+              or breadcrumb_candidate.grand_parent == breadcrumb_walk.ancestor
+              or breadcrumb_candidate.ancestor == breadcrumb_walk.ancestor -%}
+          {%- assign breadcrumb_candidate_ok = false -%}
+        {%- endunless -%}
+      {%- endif -%}
+
+      {%- if breadcrumb_candidate_ok -%}
+        {%- assign breadcrumb_parent = breadcrumb_candidate -%}
+        {%- break -%}
+      {%- endif -%}
+    {%- endfor -%}
+
+    {%- if breadcrumb_parent -%}
+      {%- assign nav_breadcrumb_pages = nav_breadcrumb_pages | push: breadcrumb_parent -%}
+      {%- assign breadcrumb_walk = breadcrumb_parent -%}
+    {%- else -%}
+      {%- assign breadcrumb_walk = nil -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{%- assign nav_breadcrumb_pages = nav_breadcrumb_pages | reverse -%}
+{%- assign nav_breadcrumbs = nav_breadcrumb_pages | map: "title" -%}
