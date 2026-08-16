@@ -81,11 +81,20 @@
 {%- endfor -%}
 
 <nav aria-label="Breadcrumb" class="breadcrumb-nav">
-  <ol class="breadcrumb-nav-list">
+  <ol class="breadcrumb-nav-list" vocab="https://schema.org/" typeof="BreadcrumbList">
     {%- for nav_breadcrumb in nav_breadcrumbs %}
-    <li class="breadcrumb-nav-list-item">{{ nav_breadcrumb }}</li>
+    <li class="breadcrumb-nav-list-item" property="itemListElement" typeof="ListItem">
+      {{ nav_breadcrumb
+           | replace_first: "<a ", '<a property="item" typeof="WebPage" '
+           | replace_first: ">", '><span property="name">'
+           | replace: "</a>", "</span></a>" }}
+      <meta property="position" content="{{ forloop.index }}">
+    </li>
     {%- endfor %}
-    <li class="breadcrumb-nav-list-item"><span>{{ page.title }}</span></li>
+    <li class="breadcrumb-nav-list-item" property="itemListElement" typeof="ListItem">
+      <span property="name">{{ page.title }}</span>
+      <meta property="position" content="{{ nav_breadcrumbs.size | plus: 1 }}">
+    </li>
   </ol>
 </nav>
 
