@@ -6,7 +6,8 @@
   Overwrites:
     nav_list_link, site_nav, nav_list_simple, nav_list_link_class, nav_category,
     nav_anchor_splits, nav_breadcrumbs, nav_split, nav_split_next, nav_split_test,
-    nav_breadcrumb_link, nav_list_end_less, nav_list_end_count, nav_end_index, nav_breadcrumb.
+    nav_breadcrumb_link, nav_list_end_less, nav_list_end_count, nav_end_index, nav_breadcrumb,
+    crumb_href, crumb_name.
 {%- endcomment -%}
 
 {%- if page.url != "/" and page.parent and page.title -%}
@@ -81,22 +82,37 @@
 {%- endfor -%}
 
 <nav aria-label="Breadcrumb" class="breadcrumb-nav">
-  <ol class="breadcrumb-nav-list" vocab="https://schema.org/" typeof="BreadcrumbList">
+  <ol class="breadcrumb-nav-list">
     {%- for nav_breadcrumb in nav_breadcrumbs %}
-    <li class="breadcrumb-nav-list-item" property="itemListElement" typeof="ListItem">
-      {{ nav_breadcrumb
-           | replace_first: "<a ", '<a property="item" typeof="WebPage" '
-           | replace_first: ">", '><span property="name">'
-           | replace: "</a>", "</span></a>" }}
-      <meta property="position" content="{{ forloop.index }}">
-    </li>
+    <li class="breadcrumb-nav-list-item">{{ nav_breadcrumb }}</li>
     {%- endfor %}
-    <li class="breadcrumb-nav-list-item" property="itemListElement" typeof="ListItem">
-      <span property="name">{{ page.title }}</span>
-      <meta property="position" content="{{ nav_breadcrumbs.size | plus: 1 }}">
-    </li>
+    <li class="breadcrumb-nav-list-item"><span>{{ page.title }}</span></li>
   </ol>
 </nav>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {%- for nav_breadcrumb in nav_breadcrumbs %}
+    {%- assign crumb_href = nav_breadcrumb | split: 'href="' | last | split: '"' | first -%}
+    {%- assign crumb_name = nav_breadcrumb | split: ">" | slice: 1 | first | remove: "</a" | strip -%}
+    {
+      "@type": "ListItem",
+      "position": {{ forloop.index }},
+      "name": {{ crumb_name | jsonify }},
+      "item": {{ crumb_href | absolute_url | jsonify }}
+    },
+    {%- endfor %}
+    {
+      "@type": "ListItem",
+      "position": {{ nav_breadcrumbs.size | plus: 1 }},
+      "name": {{ page.title | jsonify }}
+    }
+  ]
+}
+</script>
 
 {% if site.nav_error_report %}
 {{ nav_error_report }}
