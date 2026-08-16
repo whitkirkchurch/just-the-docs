@@ -22,6 +22,28 @@
   </ol>
 </nav>
 
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {%- for nav_breadcrumb in nav_breadcrumb_pages %}
+    {
+      "@type": "ListItem",
+      "position": {{ forloop.index }},
+      "name": {{ nav_breadcrumb.title | jsonify }},
+      "item": {{ nav_breadcrumb.url | absolute_url | jsonify }}
+    },
+    {%- endfor %}
+    {
+      "@type": "ListItem",
+      "position": {{ nav_breadcrumb_pages.size | plus: 1 }},
+      "name": {{ page.title | jsonify }}
+    }
+  ]
+}
+</script>
+
 {% if site.nav_error_report %}
 {{ nav_error_report }}
 {% endif %}
